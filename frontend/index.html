@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>CodeTrack — Student Coding Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap"/>
+<link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+
+<!-- ═══ NAVBAR ═══════════════════════════════════════════════════════════ -->
+<nav class="navbar">
+  <div class="nav-brand">
+    <span class="logo-icon">⟨/⟩</span>
+    <span class="logo-text">CodeTrack</span>
+    <span class="logo-sub">by Your College</span>
+  </div>
+  <div class="nav-links">
+    <button class="nav-btn active" data-view="dashboard">Dashboard</button>
+    <button class="nav-btn" data-view="students">Students</button>
+    <button class="nav-btn" data-view="leaderboard">Leaderboard</button>
+    <button class="nav-btn" data-view="add">+ Add Student</button>
+  </div>
+  <div class="nav-right">
+    <div class="live-badge">
+      <span class="pulse-dot"></span>
+      <span id="last-sync">Live</span>
+    </div>
+    <button class="refresh-btn" id="global-refresh" title="Refresh All Data">⟳</button>
+  </div>
+</nav>
+
+<!-- ═══ SEARCH OVERLAY ═══════════════════════════════════════════════════ -->
+<div class="search-bar-wrapper">
+  <div class="search-bar">
+    <span class="search-icon">⌕</span>
+    <input type="text" id="global-search" placeholder="Search by name or roll number…" autocomplete="off"/>
+    <kbd>ESC</kbd>
+  </div>
+  <div id="search-results" class="search-results hidden"></div>
+</div>
+
+<!-- ═══ MAIN CONTENT ══════════════════════════════════════════════════════ -->
+<main class="main-content">
+
+  <!-- ── DASHBOARD VIEW ─────────────────────────────────────────────── -->
+  <section id="view-dashboard" class="view active">
+    <div class="section-header">
+      <h1>Dashboard</h1>
+      <p class="section-sub">Live coding performance across all platforms</p>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="stats-grid">
+      <div class="stat-card" data-color="cyan">
+        <div class="stat-icon">👥</div>
+        <div class="stat-value" id="stat-students">–</div>
+        <div class="stat-label">Total Students</div>
+      </div>
+      <div class="stat-card" data-color="green">
+        <div class="stat-icon">✓</div>
+        <div class="stat-value" id="stat-problems">–</div>
+        <div class="stat-label">Problems Solved</div>
+      </div>
+      <div class="stat-card" data-color="orange">
+        <div class="stat-icon">⚡</div>
+        <div class="stat-value" id="stat-highest">–</div>
+        <div class="stat-label">Highest Rating</div>
+      </div>
+      <div class="stat-card" data-color="purple">
+        <div class="stat-icon">◎</div>
+        <div class="stat-value" id="stat-avg">–</div>
+        <div class="stat-label">Avg Rating</div>
+      </div>
+    </div>
+
+    <!-- Platform breakdown -->
+    <div class="platform-grid">
+      <div class="platform-card" data-platform="leetcode">
+        <div class="plat-header">
+          <img src="https://leetcode.com/favicon.ico" class="plat-icon" onerror="this.style.display='none'"/>
+          <span class="plat-name">LeetCode</span>
+          <span class="plat-badge lc">LC</span>
+        </div>
+        <div class="plat-stats">
+          <div class="plat-stat"><span class="plat-val" id="lc-solved">–</span><span class="plat-key">Solved</span></div>
+          <div class="plat-stat"><span class="plat-val" id="lc-rating">–</span><span class="plat-key">Max Rating</span></div>
+        </div>
+        <button class="plat-lb-btn" data-platform="leetcode">View Leaderboard →</button>
+      </div>
+
+      <div class="platform-card" data-platform="codeforces">
+        <div class="plat-header">
+          <span class="plat-icon cf-icon">CF</span>
+          <span class="plat-name">Codeforces</span>
+          <span class="plat-badge cf">CF</span>
+        </div>
+        <div class="plat-stats">
+          <div class="plat-stat"><span class="plat-val" id="cf-solved">–</span><span class="plat-key">Contests</span></div>
+          <div class="plat-stat"><span class="plat-val" id="cf-rating">–</span><span class="plat-key">Max Rating</span></div>
+        </div>
+        <button class="plat-lb-btn" data-platform="codeforces">View Leaderboard →</button>
+      </div>
+
+      <div class="platform-card" data-platform="codechef">
+        <div class="plat-header">
+          <span class="plat-icon cc-icon">CC</span>
+          <span class="plat-name">CodeChef</span>
+          <span class="plat-badge cc">CC</span>
+        </div>
+        <div class="plat-stats">
+          <div class="plat-stat"><span class="plat-val" id="cc-solved">–</span><span class="plat-key">Solved</span></div>
+          <div class="plat-stat"><span class="plat-val" id="cc-rating">–</span><span class="plat-key">Max Rating</span></div>
+        </div>
+        <button class="plat-lb-btn" data-platform="codechef">View Leaderboard →</button>
+      </div>
+
+      <div class="platform-card" data-platform="hackerrank">
+        <div class="plat-header">
+          <span class="plat-icon hr-icon">HR</span>
+          <span class="plat-name">HackerRank</span>
+          <span class="plat-badge hr">HR</span>
+        </div>
+        <div class="plat-stats">
+          <div class="plat-stat"><span class="plat-val" id="hr-solved">–</span><span class="plat-key">Solved</span></div>
+          <div class="plat-stat"><span class="plat-val" id="hr-rating">–</span><span class="plat-key">Max Score</span></div>
+        </div>
+        <button class="plat-lb-btn" data-platform="hackerrank">View Leaderboard →</button>
+      </div>
+
+      <div class="platform-card" data-platform="skillrack">
+        <div class="plat-header">
+          <span class="plat-icon sr-icon">SR</span>
+          <span class="plat-name">SkillRack</span>
+          <span class="plat-badge sr">SR</span>
+        </div>
+        <div class="plat-stats">
+          <div class="plat-stat"><span class="plat-val" id="sr-solved">–</span><span class="plat-key">Programs</span></div>
+          <div class="plat-stat"><span class="plat-val" id="sr-rating">–</span><span class="plat-key">Points</span></div>
+        </div>
+        <button class="plat-lb-btn" data-platform="skillrack">View Leaderboard →</button>
+      </div>
+    </div>
+
+    <!-- Top 5 students preview -->
+    <div class="top5-section">
+      <h2 class="section-title">🏆 Top Performers</h2>
+      <div id="top5-list" class="top5-list"></div>
+    </div>
+  </section>
+
+  <!-- ── STUDENTS VIEW ──────────────────────────────────────────────── -->
+  <section id="view-students" class="view">
+    <div class="section-header">
+      <h1>All Students</h1>
+      <p class="section-sub">Click any card to view detailed profile</p>
+    </div>
+    <div class="filter-bar">
+      <input type="text" id="students-filter" placeholder="Filter students…" class="filter-input"/>
+      <select id="dept-filter" class="filter-select">
+        <option value="">All Departments</option>
+        <option>CSE</option><option>IT</option><option>ECE</option><option>MECH</option>
+      </select>
+      <select id="year-filter" class="filter-select">
+        <option value="">All Years</option>
+        <option>1</option><option>2</option><option>3</option><option>4</option>
+      </select>
+      <button class="sort-btn active" data-sort="score">Sort: Score</button>
+      <button class="sort-btn" data-sort="name">Sort: Name</button>
+    </div>
+    <div id="students-grid" class="students-grid"></div>
+  </section>
+
+  <!-- ── LEADERBOARD VIEW ───────────────────────────────────────────── -->
+  <section id="view-leaderboard" class="view">
+    <div class="section-header">
+      <h1>Leaderboard</h1>
+      <p class="section-sub">Rankings updated automatically every 6 hours</p>
+    </div>
+    <div class="lb-tabs">
+      <button class="lb-tab active" data-lb="overall">🏆 Overall</button>
+      <button class="lb-tab" data-lb="leetcode">LeetCode</button>
+      <button class="lb-tab" data-lb="codeforces">Codeforces</button>
+      <button class="lb-tab" data-lb="codechef">CodeChef</button>
+      <button class="lb-tab" data-lb="hackerrank">HackerRank</button>
+      <button class="lb-tab" data-lb="skillrack">SkillRack</button>
+    </div>
+    <div id="leaderboard-table-wrap">
+      <table class="lb-table" id="leaderboard-table">
+        <thead>
+          <tr>
+            <th>#</th><th>Student</th><th>Roll No</th><th>Dept</th>
+            <th id="lb-col1">Score</th><th id="lb-col2">–</th>
+          </tr>
+        </thead>
+        <tbody id="lb-tbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ── ADD STUDENT VIEW ───────────────────────────────────────────── -->
+  <section id="view-add" class="view">
+    <div class="section-header">
+      <h1>Add Student</h1>
+      <p class="section-sub">Student's data will be fetched automatically after adding</p>
+    </div>
+    <div class="form-card">
+      <form id="add-student-form" novalidate>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Roll Number *</label>
+            <input type="text" name="roll_number" required placeholder="21CS001"/>
+          </div>
+          <div class="form-group">
+            <label>Full Name *</label>
+            <input type="text" name="name" required placeholder="Aarav Kumar"/>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Email</label>
+            <input type="email" name="email" placeholder="student@college.edu"/>
+          </div>
+          <div class="form-group">
+            <label>Department</label>
+            <select name="department">
+              <option>CSE</option><option>IT</option><option>ECE</option><option>MECH</option><option>AIDS</option>
+            </select>
+          </div>
+          <div class="form-group sm">
+            <label>Year</label>
+            <select name="year">
+              <option>1</option><option>2</option><option value="3" selected>3</option><option>4</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-divider">Platform Usernames</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label><span class="plat-badge lc">LC</span> LeetCode Username</label>
+            <input type="text" name="leetcode_un" placeholder="username"/>
+          </div>
+          <div class="form-group">
+            <label><span class="plat-badge cf">CF</span> Codeforces Handle</label>
+            <input type="text" name="codeforces_un" placeholder="handle"/>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label><span class="plat-badge cc">CC</span> CodeChef Username</label>
+            <input type="text" name="codechef_un" placeholder="username"/>
+          </div>
+          <div class="form-group">
+            <label><span class="plat-badge hr">HR</span> HackerRank Username</label>
+            <input type="text" name="hackerrank_un" placeholder="username"/>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label><span class="plat-badge sr">SR</span> SkillRack Enrollment</label>
+            <input type="text" name="skillrack_id" placeholder="Roll number or ID"/>
+          </div>
+        </div>
+        <div id="form-msg" class="form-msg hidden"></div>
+        <button type="submit" class="submit-btn">Add Student & Fetch Data ⟶</button>
+      </form>
+    </div>
+  </section>
+
+</main>
+
+<!-- ═══ STUDENT PROFILE MODAL ════════════════════════════════════════════ -->
+<div class="modal-overlay" id="profile-modal">
+  <div class="modal-box">
+    <button class="modal-close" id="modal-close">✕</button>
+    <div id="modal-content" class="modal-content"></div>
+  </div>
+</div>
+
+<!-- ═══ TOAST NOTIFICATION ═══════════════════════════════════════════════ -->
+<div id="toast" class="toast hidden"></div>
+
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>CodeTrack — Live Demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#080d1a;--bg2:#0d1526;--bg3:#111d33;
+  --border:rgba(0,220,255,.12);--border2:rgba(0,220,255,.28);
+  --cyan:#00dcff;--green:#00ff9d;--orange:#ff8c42;
+  --purple:#b06aff;--red:#ff4d6a;--yellow:#ffd166;
+  --text:#e0eeff;--dim:#6a85b0;--muted:#3a5070;
+  --font:'Space Grotesk',sans-serif;--mono:'JetBrains Mono',monospace;
+  --r:12px;--r2:8px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(0,220,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(0,220,255,.025) 1px,transparent 1px);background-size:44px 44px;pointer-events:none;z-index:0}
+
+/* Navbar */
+.nav{position:sticky;top:0;z-index:100;display:flex;align-items:center;gap:20px;padding:0 28px;height:58px;background:rgba(8,13,26,.9);backdrop-filter:blur(14px);border-bottom:1px solid var(--border)}
+.logo{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.logo-icon{font-family:var(--mono);font-size:1.15rem;color:var(--cyan);font-weight:700}
+.logo-text{font-size:1.05rem;font-weight:700}
+.logo-pill{font-size:.68rem;color:var(--dim);padding:2px 8px;background:var(--bg3);border:1px solid var(--border);border-radius:100px}
+.nav-links{display:flex;gap:4px;margin-left:auto}
+.nbtn{background:none;border:none;cursor:pointer;padding:6px 13px;border-radius:var(--r2);font-family:var(--font);font-size:.875rem;color:var(--dim);transition:all .2s}
+.nbtn:hover{color:var(--text);background:var(--bg3)}
+.nbtn.active{color:var(--cyan);background:rgba(0,220,255,.08)}
+.live-pill{display:flex;align-items:center;gap:6px;font-size:.72rem;color:var(--dim);font-family:var(--mono);margin-left:8px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.8)}}
+
+/* Search */
+.search-wrap{position:relative;z-index:90;padding:11px 28px;background:var(--bg);border-bottom:1px solid var(--border)}
+.sbar{display:flex;align-items:center;gap:10px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:9px 15px;max-width:580px;transition:border-color .2s}
+.sbar:focus-within{border-color:var(--cyan);box-shadow:0 0 20px rgba(0,220,255,.15)}
+.sico{font-size:1.1rem;color:var(--dim)}
+#gs{flex:1;background:none;border:none;outline:none;font-family:var(--font);font-size:.94rem;color:var(--text)}
+#gs::placeholder{color:var(--muted)}
+.sresults{position:absolute;top:calc(100% + 4px);left:28px;width:540px;max-height:300px;overflow-y:auto;background:var(--bg2);border:1px solid var(--border2);border-radius:var(--r);box-shadow:0 8px 32px rgba(0,0,0,.5);display:none}
+.sri{display:flex;align-items:center;gap:12px;padding:11px 15px;cursor:pointer;border-bottom:1px solid var(--border);transition:background .15s}
+.sri:hover{background:var(--bg3)}
+.sri-roll{font-family:var(--mono);font-size:.78rem;color:var(--cyan);min-width:66px}
+.sri-name{font-weight:500;font-size:.9rem}
+.sri-dept{font-size:.78rem;color:var(--dim);margin-left:auto}
+
+/* Main */
+main{position:relative;z-index:1;padding:26px 28px;max-width:1380px;margin:0 auto}
+.view{display:none;animation:fs .28s ease}
+.view.active{display:block}
+@keyframes fs{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.sheader{margin-bottom:26px}
+.sheader h1{font-size:1.9rem;font-weight:700;letter-spacing:-.03em;background:linear-gradient(135deg,var(--text),var(--cyan));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.sheader p{color:var(--dim);margin-top:4px;font-size:.9rem}
+
+/* Stats grid */
+.sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:26px}
+.sc{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:18px;text-align:center;transition:all .3s;position:relative;overflow:hidden}
+.sc::before{content:'';position:absolute;top:0;left:0;right:0;height:2px}
+.sc[data-c=cyan]::before{background:var(--cyan)}
+.sc[data-c=green]::before{background:var(--green)}
+.sc[data-c=orange]::before{background:var(--orange)}
+.sc[data-c=purple]::before{background:var(--purple)}
+.sc:hover{border-color:var(--border2);transform:translateY(-2px);box-shadow:0 8px 32px rgba(0,0,0,.4)}
+.sc-icon{font-size:1.4rem;margin-bottom:7px}
+.sc-val{font-family:var(--mono);font-size:1.9rem;font-weight:700;color:var(--cyan);letter-spacing:-.02em}
+.sc-lbl{font-size:.78rem;color:var(--dim);margin-top:3px}
+
+/* Platform grid */
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;margin-bottom:30px}
+.pc{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:18px;transition:all .3s;cursor:pointer}
+.pc:hover{border-color:var(--border2);transform:translateY(-2px);box-shadow:0 8px 32px rgba(0,0,0,.4)}
+.ph{display:flex;align-items:center;gap:9px;margin-bottom:14px}
+.pico{width:22px;height:22px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:.62rem;font-weight:700;background:var(--bg3);color:var(--cyan);flex-shrink:0}
+.pname{font-weight:600;flex:1;font-size:.95rem}
+.badge{font-family:var(--mono);font-size:.62rem;font-weight:700;padding:2px 7px;border-radius:4px}
+.lc{background:rgba(255,161,22,.15);color:#ffa116}.cf{background:rgba(41,128,185,.15);color:#3498db}
+.cc{background:rgba(81,154,114,.15);color:#519872}.hr{background:rgba(0,163,86,.15);color:#00a356}
+.sr{background:rgba(0,178,255,.15);color:#00b2ff}
+.pstats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.pstat{text-align:center}
+.pval{display:block;font-family:var(--mono);font-size:1.25rem;font-weight:700;color:var(--text)}
+.pkey{font-size:.7rem;color:var(--dim)}
+.plb{width:100%;background:none;border:1px solid var(--border);border-radius:var(--r2);padding:6px;font-family:var(--font);font-size:.78rem;color:var(--dim);cursor:pointer;transition:all .2s}
+.plb:hover{border-color:var(--cyan);color:var(--cyan)}
+
+/* Top 5 */
+.t5{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:11px}
+.t5i{display:flex;align-items:center;gap:13px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:13px 16px;cursor:pointer;transition:all .2s}
+.t5i:hover{border-color:var(--cyan);transform:translateX(3px)}
+.t5rank{font-family:var(--mono);font-size:1.4rem;font-weight:700;min-width:32px;text-align:center}
+.r1{color:#ffd700}.r2{color:#c0c0c0}.r3{color:#cd7f32}.r4,.r5{color:var(--dim)}
+.t5name{font-weight:600;font-size:.95rem}
+.t5roll{font-family:var(--mono);font-size:.73rem;color:var(--dim)}
+.t5score{font-family:var(--mono);font-size:.98rem;font-weight:700;color:var(--green);margin-left:auto}
+
+/* Students grid */
+.fbar{display:flex;align-items:center;gap:9px;margin-bottom:18px;flex-wrap:wrap}
+.fi,.fsel{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r2);padding:8px 13px;font-family:var(--font);font-size:.875rem;color:var(--text);outline:none;transition:border-color .2s}
+.fi:focus,.fsel:focus{border-color:var(--cyan)}
+.fi{min-width:210px}
+.sbtn{background:none;border:1px solid var(--border);border-radius:var(--r2);padding:8px 13px;font-family:var(--font);font-size:.78rem;color:var(--dim);cursor:pointer;transition:all .2s;margin-left:auto}
+.sbtn.active{border-color:var(--cyan);color:var(--cyan)}
+.stgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px}
+.stcard{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:18px;cursor:pointer;transition:all .25s;position:relative;overflow:hidden}
+.stcard::after{content:'';position:absolute;inset:0;border-radius:var(--r);background:linear-gradient(135deg,rgba(0,220,255,.04),transparent);opacity:0;transition:opacity .25s}
+.stcard:hover{border-color:var(--border2);transform:translateY(-3px);box-shadow:0 8px 32px rgba(0,0,0,.4),0 0 20px rgba(0,220,255,.08)}
+.stcard:hover::after{opacity:1}
+.schead{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:10px}
+.scname{font-size:.97rem;font-weight:600}
+.scroll{font-family:var(--mono);font-size:.73rem;color:var(--cyan)}
+.scscore{font-family:var(--mono);font-size:1.35rem;font-weight:700;color:var(--green);text-align:right}
+.scslbl{font-size:.63rem;color:var(--dim);text-align:right}
+.scmeta{font-size:.78rem;color:var(--dim)}
+.scplats{display:flex;gap:5px;flex-wrap:wrap;margin-top:10px}
+.scp{font-family:var(--mono);font-size:.68rem;padding:3px 7px;border-radius:4px;border:1px solid var(--border);color:var(--dim)}
+.scp.has{border-color:var(--border2);color:var(--text)}
+
+/* Leaderboard */
+.lbtabs{display:flex;gap:7px;margin-bottom:18px;flex-wrap:wrap}
+.lbt{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r2);padding:7px 15px;font-family:var(--font);font-size:.875rem;color:var(--dim);cursor:pointer;transition:all .2s}
+.lbt:hover{color:var(--text);border-color:var(--border2)}
+.lbt.active{background:rgba(0,220,255,.1);border-color:var(--cyan);color:var(--cyan)}
+#lbwrap{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
+.lbtbl{width:100%;border-collapse:collapse}
+.lbtbl thead tr{background:var(--bg3);border-bottom:1px solid var(--border)}
+.lbtbl th{padding:11px 18px;text-align:left;font-size:.76rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--dim)}
+.lbtbl tbody tr{border-bottom:1px solid var(--border);cursor:pointer;transition:background .15s}
+.lbtbl tbody tr:hover{background:var(--bg3)}
+.lbtbl td{padding:13px 18px;font-size:.88rem}
+.tdr{font-family:var(--mono);font-weight:700;font-size:.98rem}
+.r1c{color:#ffd700}.r2c{color:#c0c0c0}.r3c{color:#cd7f32}
+.tdroll{font-family:var(--mono);font-size:.78rem;color:var(--cyan)}
+.tdscore{font-family:var(--mono);font-weight:700;color:var(--green)}
+
+/* Modal */
+.overlay{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.75);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:22px;opacity:0;pointer-events:none;transition:opacity .25s}
+.overlay.open{opacity:1;pointer-events:all}
+.mbox{background:var(--bg2);border:1px solid var(--border2);border-radius:16px;padding:30px;width:100%;max-width:760px;max-height:88vh;overflow-y:auto;position:relative;transform:scale(.95);transition:transform .25s;box-shadow:0 8px 32px rgba(0,0,0,.5)}
+.overlay.open .mbox{transform:scale(1)}
+.mclose{position:absolute;top:14px;right:14px;background:var(--bg3);border:1px solid var(--border);border-radius:7px;width:30px;height:30px;color:var(--dim);cursor:pointer;font-size:.88rem;transition:all .2s}
+.mclose:hover{color:var(--red);border-color:var(--red)}
+.mph{display:flex;align-items:flex-start;gap:18px;margin-bottom:22px}
+.mavatar{width:60px;height:60px;border-radius:50%;background:linear-gradient(135deg,var(--cyan),var(--purple));display:flex;align-items:center;justify-content:center;font-size:1.4rem;font-weight:700;color:#000;flex-shrink:0}
+.mname{font-size:1.4rem;font-weight:700}
+.mroll{font-family:var(--mono);color:var(--cyan);font-size:.88rem}
+.mmeta{color:var(--dim);font-size:.82rem;margin-top:3px}
+.msbox{margin-left:auto;text-align:right}
+.mscore{font-family:var(--mono);font-size:2.3rem;font-weight:700;color:var(--green)}
+.mrank{font-size:.78rem;color:var(--dim)}
+.mplats{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-bottom:20px}
+.mpc{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r2);padding:13px}
+.mpt{display:flex;align-items:center;gap:7px;font-weight:600;font-size:.88rem;margin-bottom:9px}
+.mpr{display:flex;justify-content:space-between;font-size:.8rem;padding:3px 0;border-bottom:1px solid var(--border)}
+.mpr:last-child{border:none}
+.mpr span:first-child{color:var(--dim)}
+.mpr span:last-child{font-family:var(--mono);font-weight:600}
+
+/* Toast */
+.toast{position:fixed;bottom:22px;right:22px;z-index:9999;background:var(--bg2);border:1px solid var(--border2);border-radius:var(--r2);padding:11px 18px;font-size:.875rem;box-shadow:0 8px 32px rgba(0,0,0,.5);display:none;animation:su .3s ease;border-left:4px solid var(--cyan)}
+@keyframes su{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+.sttl{font-size:.9rem;font-weight:600;margin-bottom:14px}
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:var(--bg)}::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="logo">
+    <span class="logo-icon">⟨/⟩</span>
+    <span class="logo-text">CodeTrack</span>
+    <span class="logo-pill">Live Demo</span>
+  </div>
+  <div class="nav-links">
+    <button class="nbtn active" data-view="dashboard">Dashboard</button>
+    <button class="nbtn" data-view="students">Students</button>
+    <button class="nbtn" data-view="leaderboard">Leaderboard</button>
+  </div>
+  <div class="live-pill">
+    <span class="dot"></span>
+    <span id="clock">Live</span>
+  </div>
+</nav>
+
+<div class="search-wrap">
+  <div class="sbar">
+    <span class="sico">⌕</span>
+    <input type="text" id="gs" placeholder="Search by name or roll number…"/>
+  </div>
+  <div id="sresults" class="sresults"></div>
+</div>
+
+<main>
+
+<!-- DASHBOARD -->
+<section id="view-dashboard" class="view active">
+  <div class="sheader">
+    <h1>Dashboard</h1>
+    <p>Live coding performance · 60 students · 5 platforms</p>
+  </div>
+  <div class="sgrid">
+    <div class="sc" data-c="cyan"><div class="sc-icon">👥</div><div class="sc-val">60</div><div class="sc-lbl">Total Students</div></div>
+    <div class="sc" data-c="green"><div class="sc-icon">✓</div><div class="sc-val" id="d-solved">–</div><div class="sc-lbl">Problems Solved</div></div>
+    <div class="sc" data-c="orange"><div class="sc-icon">⚡</div><div class="sc-val" id="d-high">–</div><div class="sc-lbl">Highest Rating</div></div>
+    <div class="sc" data-c="purple"><div class="sc-icon">◎</div><div class="sc-val" id="d-avg">–</div><div class="sc-lbl">Avg LeetCode Rating</div></div>
+  </div>
+  <div class="pgrid" id="platgrid"></div>
+  <div class="sttl">🏆 Top Performers</div>
+  <div class="t5" id="top5"></div>
+</section>
+
+<!-- STUDENTS -->
+<section id="view-students" class="view">
+  <div class="sheader"><h1>All Students</h1><p>Click any card to view full profile</p></div>
+  <div class="fbar">
+    <input type="text" id="sfilter" placeholder="Filter students…" class="fi"/>
+    <select id="dfilter" class="fsel">
+      <option value="">All Depts</option>
+      <option>CSE</option><option>IT</option><option>ECE</option><option>MECH</option>
+    </select>
+    <select id="yfilter" class="fsel">
+      <option value="">All Years</option>
+      <option>1</option><option>2</option><option>3</option><option>4</option>
+    </select>
+    <button class="sbtn active" data-sort="score">Sort: Score</button>
+    <button class="sbtn" data-sort="name">Sort: Name</button>
+  </div>
+  <div class="stgrid" id="stgrid"></div>
+</section>
+
+<!-- LEADERBOARD -->
+<section id="view-leaderboard" class="view">
+  <div class="sheader"><h1>Leaderboard</h1><p>Rankings across all platforms</p></div>
+  <div class="lbtabs">
+    <button class="lbt active" data-lb="overall">🏆 Overall</button>
+    <button class="lbt" data-lb="leetcode">LeetCode</button>
+    <button class="lbt" data-lb="codeforces">Codeforces</button>
+    <button class="lbt" data-lb="codechef">CodeChef</button>
+    <button class="lbt" data-lb="hackerrank">HackerRank</button>
+    <button class="lbt" data-lb="skillrack">SkillRack</button>
+  </div>
+  <div id="lbwrap">
+    <table class="lbtbl">
+      <thead><tr><th>#</th><th>Student</th><th>Roll No</th><th>Dept</th><th id="lbc1">Score</th><th id="lbc2">–</th></tr></thead>
+      <tbody id="lbbody"></tbody>
+    </table>
+  </div>
+</section>
+
+</main>
+
+<!-- MODAL -->
+<div class="overlay" id="modal">
+  <div class="mbox">
+    <button class="mclose" id="mclose">✕</button>
+    <div id="mcontent"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════════════════════
+// MOCK DATA  (60 realistic students)
+// ══════════════════════════════════════════════════════════
+const NAMES=[
+  'Aarav Kumar','Priya Nair','Rohan Mehta','Sneha Patel','Arjun Sharma',
+  'Kavya Reddy','Vikram Singh','Ananya Das','Karthik Rajan','Meera Iyer',
+  'Aditya Rao','Divya Krishnan','Nikhil Gupta','Pooja Menon','Rahul Verma',
+  'Shreya Nair','Siddharth Joshi','Anjali Pillai','Varun Tiwari','Riya Shah',
+  'Harish Kumar','Deepa Suresh','Aakash Mishra','Nithya Rajan','Suresh Babu',
+  'Lakshmi Priya','Gaurav Choudhary','Swati Banerjee','Prashanth Naidu','Amrita Rao',
+  'Vivek Murthy','Saranya Devi','Abhinav Ghosh','Keerthana Mohan','Sandeep Yadav',
+  'Bhavya Shetty','Rohit Pandey','Gayathri Nambiar','Kartik Goel','Srishti Jain',
+  'Manoj Chandrasekhar','Nandini Iyer','Rajesh Subramanian','Padmini Reddy','Ashwin Ravi',
+  'Shivangi Tiwari','Devansh Aggarwal','Revathi Sundaram','Praveen Balaji','Smitha Krishnan',
+  'Arun Subramaniam','Pallavi Nair','Dinesh Rao','Vinitha Menon','Sathish Kumar',
+  'Renuka Srinivas','Lokesh Patil','Jyothi Narayanan','Suraj Yadav','Amala Xavier'
+];
+const DEPTS=['CSE','CSE','CSE','CSE','CSE','CSE','IT','IT','CSE','CSE',
+             'CSE','IT','CSE','ECE','CSE','CSE','IT','CSE','ECE','CSE',
+             'CSE','CSE','IT','CSE','ECE','CSE','IT','CSE','CSE','ECE',
+             'CSE','CSE','IT','CSE','ECE','CSE','IT','CSE','CSE','ECE',
+             'CSE','CSE','IT','CSE','ECE','CSE','IT','CSE','CSE','ECE',
+             'CSE','CSE','IT','CSE','ECE','CSE','IT','CSE','CSE','ECE'];
+
+function rnd(lo,hi){return Math.floor(Math.random()*((hi-lo)+1)+lo)}
+function choice(arr){return arr[Math.floor(Math.random()*arr.length)]}
+
+// Seed random for reproducibility
+let seed=42;
+function srnd(){seed=(seed*1664525+1013904223)&0xffffffff;return(seed>>>0)/0xffffffff}
+function r2(lo,hi){return Math.floor(srnd()*((hi-lo)+1)+lo)}
+
+const STUDENTS = NAMES.map((name,i)=>{
+  const roll=`21${DEPTS[i]}${String(i+1).padStart(3,'0')}`;
+  const lc_solved  = r2(20,680);
+  const lc_easy    = Math.floor(lc_solved*.35);
+  const lc_med     = Math.floor(lc_solved*.45);
+  const lc_hard    = lc_solved - lc_easy - lc_med;
+  const lc_rating  = r2(1300,2800);
+  const cf_rating  = r2(800,2400);
+  const cf_rank    = ['newbie','pupil','specialist','expert','candidate master','master'][Math.min(5,Math.floor((cf_rating-800)/280))];
+  const cc_solved  = r2(10,350);
+  const cc_rating  = r2(1200,2500);
+  const cc_stars   = Math.min(7,Math.floor((cc_rating-1200)/185)+1);
+  const hr_solved  = r2(10,200);
+  const sr_solved  = r2(50,800);
+  const sr_pts     = sr_solved*12+r2(0,500);
+
+  const score = Math.round(
+    lc_solved*10 + lc_rating*1 +
+    cf_rating*.5 +
+    cc_solved*8  + cc_rating*.5 +
+    hr_solved*5  +
+    sr_solved*3  + sr_pts*.01
+  );
+
+  return {
+    id:i+1, roll_number:roll, name, email:`${name.split(' ')[0].toLowerCase()}@college.edu`,
+    department:DEPTS[i], year:r2(2,4),
+    leetcode_un:name.split(' ')[0].toLowerCase()+'_lc',
+    codeforces_un:name.split(' ')[0].toLowerCase()+'_cf',
+    codechef_un:name.split(' ')[0].toLowerCase()+'_cc',
+    hackerrank_un:name.split(' ')[0].toLowerCase()+'_hr',
+    skillrack_id:roll,
+    total_score:score,
+    platforms:{
+      leetcode:  {problems_solved:lc_solved,contest_rating:lc_rating,badges:r2(1,8),streak:r2(0,60),extra:{easy:lc_easy,medium:lc_med,hard:lc_hard,contests:r2(3,40)}},
+      codeforces:{problems_solved:0,contest_rating:cf_rating,badges:0,streak:r2(5,80),extra:{max_rating:cf_rating+r2(0,200),rank:cf_rank,contests:r2(5,80)}},
+      codechef:  {problems_solved:cc_solved,contest_rating:cc_rating,badges:cc_stars,streak:0,extra:{stars:cc_stars}},
+      hackerrank:{problems_solved:hr_solved,contest_rating:r2(100,1000),badges:r2(2,12),streak:r2(0,4),extra:{}},
+      skillrack: {problems_solved:sr_solved,contest_rating:sr_pts,badges:r2(0,15),streak:0,extra:{gold_medals:r2(0,15)}},
+    }
+  };
+});
+
+// Sort by score descending
+STUDENTS.sort((a,b)=>b.total_score-a.total_score);
+STUDENTS.forEach((s,i)=>s.overall_rank=i+1);
+
+// ══════════════════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════════════════
+let currentSort='score';
+let currentLb='overall';
+
+// ══════════════════════════════════════════════════════════
+// NAVIGATION
+// ══════════════════════════════════════════════════════════
+document.querySelectorAll('.nbtn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.nbtn').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+    btn.classList.add('active');
+    const v=btn.dataset.view;
+    document.getElementById(`view-${v}`).classList.add('active');
+    if(v==='students') renderStudents();
+    if(v==='leaderboard') renderLb('overall');
+  });
+});
+
+// ══════════════════════════════════════════════════════════
+// DASHBOARD
+// ══════════════════════════════════════════════════════════
+function initDashboard(){
+  const totalSolved=STUDENTS.reduce((a,s)=>a+(s.platforms.leetcode.problems_solved||0),0);
+  const highRating=Math.max(...STUDENTS.map(s=>s.platforms.leetcode.contest_rating));
+  const avgRating=Math.round(STUDENTS.reduce((a,s)=>a+s.platforms.leetcode.contest_rating,0)/STUDENTS.length);
+  document.getElementById('d-solved').textContent=fmt(totalSolved);
+  document.getElementById('d-high').textContent=fmt(highRating);
+  document.getElementById('d-avg').textContent=fmt(avgRating);
+
+  const platData=[
+    {key:'leetcode', label:'LeetCode', badge:'lc', solvedKey:'problems_solved', ratingKey:'contest_rating', solvedLabel:'Total Solved', ratingLabel:'Top Rating'},
+    {key:'codeforces',label:'Codeforces',badge:'cf',solvedKey:'streak',ratingKey:'contest_rating',solvedLabel:'Max Contests',ratingLabel:'Top Rating'},
+    {key:'codechef', label:'CodeChef',  badge:'cc',solvedKey:'problems_solved',ratingKey:'contest_rating',solvedLabel:'Total Solved',ratingLabel:'Top Rating'},
+    {key:'hackerrank',label:'HackerRank',badge:'hr',solvedKey:'problems_solved',ratingKey:'badges',solvedLabel:'Total Solved',ratingLabel:'Top Badges'},
+    {key:'skillrack',label:'SkillRack', badge:'sr',solvedKey:'problems_solved',ratingKey:'contest_rating',solvedLabel:'Programs',ratingLabel:'Top Points'},
+  ];
+
+  const pg=document.getElementById('platgrid');
+  pg.innerHTML=platData.map(p=>{
+    const totalS=STUDENTS.reduce((a,s)=>a+(s.platforms[p.key][p.solvedKey]||0),0);
+    const maxR=Math.max(...STUDENTS.map(s=>s.platforms[p.key][p.ratingKey]||0));
+    return `<div class="pc" data-plat="${p.key}">
+      <div class="ph"><div class="pico">${p.badge.toUpperCase()}</div><span class="pname">${p.label}</span><span class="badge ${p.badge}">${p.badge.toUpperCase()}</span></div>
+      <div class="pstats">
+        <div class="pstat"><span class="pval">${fmt(totalS)}</span><span class="pkey">${p.solvedLabel}</span></div>
+        <div class="pstat"><span class="pval">${fmt(maxR)}</span><span class="pkey">${p.ratingLabel}</span></div>
+      </div>
+      <button class="plb" data-lb="${p.key}">View Leaderboard →</button>
+    </div>`;
+  }).join('');
+
+  pg.querySelectorAll('.plb').forEach(btn=>{
+    btn.addEventListener('click',e=>{
+      e.stopPropagation();
+      document.querySelectorAll('.nbtn').forEach(b=>b.classList.remove('active'));
+      document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+      document.querySelector('[data-view="leaderboard"]').classList.add('active');
+      document.getElementById('view-leaderboard').classList.add('active');
+      renderLb(btn.dataset.lb);
+    });
+  });
+
+  const top5=document.getElementById('top5');
+  top5.innerHTML=STUDENTS.slice(0,5).map((s,i)=>`
+    <div class="t5i" data-roll="${s.roll_number}">
+      <div class="t5rank r${i+1}">${['🥇','🥈','🥉','4','5'][i]}</div>
+      <div><div class="t5name">${s.name}</div><div class="t5roll">${s.roll_number} · ${s.department}</div></div>
+      <div class="t5score">${fmt(s.total_score)}</div>
+    </div>`).join('');
+  top5.querySelectorAll('.t5i').forEach(el=>
+    el.addEventListener('click',()=>openProfile(el.dataset.roll)));
+}
+
+// ══════════════════════════════════════════════════════════
+// STUDENTS
+// ══════════════════════════════════════════════════════════
+function renderStudents(){
+  const q=document.getElementById('sfilter').value.toLowerCase();
+  const dept=document.getElementById('dfilter').value;
+  const year=document.getElementById('yfilter').value;
+  let list=[...STUDENTS];
+  if(q) list=list.filter(s=>s.name.toLowerCase().includes(q)||s.roll_number.toLowerCase().includes(q));
+  if(dept) list=list.filter(s=>s.department===dept);
+  if(year) list=list.filter(s=>String(s.year)===year);
+  if(currentSort==='name') list.sort((a,b)=>a.name.localeCompare(b.name));
+  else list.sort((a,b)=>b.total_score-a.total_score);
+
+  const grid=document.getElementById('stgrid');
+  if(!list.length){grid.innerHTML='<div style="color:var(--muted);padding:40px;font-family:var(--mono)">No students found</div>';return}
+
+  grid.innerHTML=list.map(s=>{
+    const chips=['leetcode_un','codeforces_un','codechef_un','hackerrank_un','skillrack_id'];
+    const labels={leetcode_un:'LC',codeforces_un:'CF',codechef_un:'CC',hackerrank_un:'HR',skillrack_id:'SR'};
+    return `<div class="stcard" data-roll="${s.roll_number}">
+      <div class="schead">
+        <div><div class="scname">${s.name}</div><div class="scroll">${s.roll_number}</div></div>
+        <div><div class="scscore">${fmt(s.total_score)}</div><div class="scslbl">Score</div></div>
+      </div>
+      <div class="scmeta">${s.department} · Year ${s.year}</div>
+      <div class="scplats">${chips.map(c=>`<span class="scp has">${labels[c]}</span>`).join('')}</div>
+    </div>`;
+  }).join('');
+
+  grid.querySelectorAll('.stcard').forEach(c=>
+    c.addEventListener('click',()=>openProfile(c.dataset.roll)));
+}
+
+document.getElementById('sfilter').addEventListener('input',renderStudents);
+document.getElementById('dfilter').addEventListener('change',renderStudents);
+document.getElementById('yfilter').addEventListener('change',renderStudents);
+document.querySelectorAll('.sbtn').forEach(b=>{
+  b.addEventListener('click',()=>{
+    document.querySelectorAll('.sbtn').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+    currentSort=b.dataset.sort;
+    renderStudents();
+  });
+});
+
+// ══════════════════════════════════════════════════════════
+// LEADERBOARD
+// ══════════════════════════════════════════════════════════
+document.querySelectorAll('.lbt').forEach(t=>{
+  t.addEventListener('click',()=>{
+    document.querySelectorAll('.lbt').forEach(x=>x.classList.remove('active'));
+    t.classList.add('active');
+    renderLb(t.dataset.lb);
+  });
+});
+
+function renderLb(platform){
+  currentLb=platform;
+  document.querySelectorAll('.lbt').forEach(t=>t.classList.toggle('active',t.dataset.lb===platform));
+  const h1=document.getElementById('lbc1');
+  const h2=document.getElementById('lbc2');
+  let sorted;
+  if(platform==='overall'){
+    h1.textContent='Total Score';h2.textContent='Rank';
+    sorted=[...STUDENTS].sort((a,b)=>b.total_score-a.total_score);
+  } else {
+    const rk=platform==='hackerrank'?'badges':'contest_rating';
+    h1.textContent='Rating';h2.textContent='Solved';
+    sorted=[...STUDENTS].sort((a,b)=>(b.platforms[platform][rk]||0)-(a.platforms[platform][rk]||0));
+  }
+
+  const rankEmoji=r=>r===1?'🥇':r===2?'🥈':r===3?'🥉':r;
+  const rc=r=>r<=3?`r${r}c`:'';
+
+  document.getElementById('lbbody').innerHTML=sorted.map((s,i)=>{
+    const rank=i+1;
+    const c1=platform==='overall'?fmt(s.total_score):fmt(s.platforms[platform].contest_rating);
+    const c2=platform==='overall'?`#${s.overall_rank}`:fmt(s.platforms[platform].problems_solved);
+    return `<tr data-roll="${s.roll_number}">
+      <td class="tdr ${rc(rank)}">${rankEmoji(rank)}</td>
+      <td style="font-weight:500">${s.name}</td>
+      <td class="tdroll">${s.roll_number}</td>
+      <td style="font-size:.82rem;color:var(--dim)">${s.department}</td>
+      <td class="tdscore">${c1}</td>
+      <td style="font-family:var(--mono);font-size:.85rem">${c2}</td>
+    </tr>`;
+  }).join('');
+
+  document.querySelectorAll('#lbbody tr[data-roll]').forEach(tr=>
+    tr.addEventListener('click',()=>openProfile(tr.dataset.roll)));
+}
+
+// ══════════════════════════════════════════════════════════
+// SEARCH
+// ══════════════════════════════════════════════════════════
+const gsEl=document.getElementById('gs');
+const srEl=document.getElementById('sresults');
+gsEl.addEventListener('input',()=>{
+  const q=gsEl.value.trim().toLowerCase();
+  if(!q){srEl.style.display='none';return}
+  const res=STUDENTS.filter(s=>s.name.toLowerCase().includes(q)||s.roll_number.toLowerCase().includes(q)).slice(0,8);
+  if(!res.length){srEl.innerHTML='<div style="padding:16px;color:var(--muted);font-family:var(--mono)">No results</div>';srEl.style.display='block';return}
+  srEl.innerHTML=res.map(s=>`<div class="sri" data-roll="${s.roll_number}">
+    <span class="sri-roll">${s.roll_number}</span>
+    <span class="sri-name">${s.name}</span>
+    <span class="sri-dept">${s.department} · Y${s.year}</span>
+  </div>`).join('');
+  srEl.querySelectorAll('.sri').forEach(el=>el.addEventListener('click',()=>{
+    openProfile(el.dataset.roll);srEl.style.display='none';gsEl.value='';
+  }));
+  srEl.style.display='block';
+});
+document.addEventListener('click',e=>{if(!e.target.closest('.search-wrap'))srEl.style.display='none'});
+gsEl.addEventListener('keydown',e=>{if(e.key==='Escape'){srEl.style.display='none';gsEl.value=''}});
+
+// ══════════════════════════════════════════════════════════
+// PROFILE MODAL
+// ══════════════════════════════════════════════════════════
+function openProfile(roll){
+  const s=STUDENTS.find(x=>x.roll_number===roll);
+  if(!s)return;
+  const initials=s.name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+  const platOrder=['leetcode','codeforces','codechef','hackerrank','skillrack'];
+  const platLabels={leetcode:'LeetCode',codeforces:'Codeforces',codechef:'CodeChef',hackerrank:'HackerRank',skillrack:'SkillRack'};
+  const platBadge={leetcode:'lc',codeforces:'cf',codechef:'cc',hackerrank:'hr',skillrack:'sr'};
+
+  const platCards=platOrder.map(pk=>{
+    const p=s.platforms[pk];
+    const ex=p.extra||{};
+    let rows=[['Solved',fmt(p.problems_solved)],['Rating',fmt(p.contest_rating)],['Badges',p.badges]];
+    if(pk==='leetcode') rows=[...rows,['Easy',ex.easy],['Medium',ex.medium],['Hard',ex.hard],['Contests',ex.contests]];
+    if(pk==='codeforces') rows=[...rows,['Max Rating',fmt(ex.max_rating)],['Rank',ex.rank],['Contests',ex.contests]];
+    if(pk==='codechef') rows=[...rows,['Stars','★'.repeat(ex.stars||0)||'–']];
+    if(pk==='skillrack') rows=[...rows,['Gold Medals',ex.gold_medals]];
+    return `<div class="mpc">
+      <div class="mpt"><span class="badge ${platBadge[pk]}">${platBadge[pk].toUpperCase()}</span>${platLabels[pk]}</div>
+      ${rows.map(([k,v])=>`<div class="mpr"><span>${k}</span><span>${v??'–'}</span></div>`).join('')}
+    </div>`;
+  }).join('');
+
+  document.getElementById('mcontent').innerHTML=`
+    <div class="mph">
+      <div class="mavatar">${initials}</div>
+      <div>
+        <div class="mname">${s.name}</div>
+        <div class="mroll">${s.roll_number}</div>
+        <div class="mmeta">${s.department} · Year ${s.year} · ${s.email}</div>
+      </div>
+      <div class="msbox">
+        <div class="mscore">${fmt(s.total_score)}</div>
+        <div class="mrank">Rank #${s.overall_rank} of 60</div>
+      </div>
+    </div>
+    <div style="margin-bottom:14px">
+      <div style="font-size:.8rem;color:var(--dim);margin-bottom:7px">Platform Usernames</div>
+      <div style="display:flex;gap:7px;flex-wrap:wrap">
+        ${['leetcode_un','codeforces_un','codechef_un','hackerrank_un','skillrack_id'].map(k=>`
+          <span style="font-family:var(--mono);font-size:.73rem;padding:3px 9px;border-radius:4px;background:var(--bg3);border:1px solid var(--border)">${k.split('_')[0].toUpperCase()}: ${s[k]}</span>
+        `).join('')}
+      </div>
+    </div>
+    <div class="mplats">${platCards}</div>
+    <div style="font-size:.75rem;color:var(--muted);font-family:var(--mono)">Demo data · Connect backend for live data</div>
+  `;
+  document.getElementById('modal').classList.add('open');
+}
+
+document.getElementById('mclose').addEventListener('click',()=>document.getElementById('modal').classList.remove('open'));
+document.getElementById('modal').addEventListener('click',e=>{if(e.target===e.currentTarget)e.currentTarget.classList.remove('open')});
+
+// ══════════════════════════════════════════════════════════
+// UTILITIES
+// ══════════════════════════════════════════════════════════
+function fmt(n){
+  if(n==null||n==='')return'–';
+  const x=Number(n);if(isNaN(x))return n;
+  return x>=1000?(x/1000).toFixed(1)+'k':String(x);
+}
+
+setInterval(()=>{
+  document.getElementById('clock').textContent='Live · '+new Date().toLocaleTimeString();
+},1000);
+
+// INIT
+initDashboard();
+renderLb('overall');
+</script>
+</body>
+</html>
